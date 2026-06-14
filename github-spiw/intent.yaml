@@ -1,0 +1,36 @@
+controller:
+  interval_seconds: 30
+  dry_run: true
+  log_level: INFO
+
+target:
+  namespace: default
+  pod_selector: "app.kubernetes.io/name=upf"
+  container: open5gs-upf
+
+prometheus:
+  base_url: "http://192.168.3.201:9090"
+  sessions_query: "sum(amf_session)"
+  cpu_query: 'sum(rate(container_cpu_usage_seconds_total{namespace="default",pod=~"open5gs-upf-.*",container="open5gs-upf"}[2m]))'
+  timeout_seconds: 5
+
+policy:
+  cpu_policy: bidirectional
+  memory_policy: increase_only
+  combine: max
+  tiers:
+    - name: low
+      sessions_max: 2
+      cpu_usage_max_m: 20
+      requests: { cpu: "100m", memory: "128Mi" }
+      limits:   { cpu: "300m", memory: "256Mi" }
+    - name: mid
+      sessions_max: 6
+      cpu_usage_max_m: 60
+      requests: { cpu: "200m", memory: "256Mi" }
+      limits:   { cpu: "600m", memory: "512Mi" }
+    - name: high
+      sessions_max: 9999
+      cpu_usage_max_m: 99999
+      requests: { cpu: "400m", memory: "512Mi" }
+      limits:   { cpu: "1000m", memory: "1Gi" }
